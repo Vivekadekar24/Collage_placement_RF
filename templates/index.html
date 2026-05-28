@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>PlaceIQ - AI Placement Predictor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+:root{
+    --bg:#07080d;
+    --card:#11131b;
+    --border:rgba(255,255,255,0.08);
+    --accent:#6ee7b7;
+    --accent2:#818cf8;
+    --text:#ffffff;
+    --muted:#9ca3af;
+    --danger:#f87171;
+    --radius:18px;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'DM Sans',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+}
+
+/* BACKGROUND GRID */
+
+body::before{
+    content:'';
+    position:fixed;
+    inset:0;
+    background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size:50px 50px;
+    z-index:0;
+}
+
+/* BLOBS */
+
+.blob{
+    position:fixed;
+    border-radius:50%;
+    filter:blur(90px);
+    z-index:0;
+}
+
+.blob1{
+    width:350px;
+    height:350px;
+    background:rgba(110,231,183,0.08);
+    top:-120px;
+    right:-120px;
+}
+
+.blob2{
+    width:300px;
+    height:300px;
+    background:rgba(129,140,248,0.08);
+    bottom:-120px;
+    left:-120px;
+}
+
+/* NAVBAR */
+
+nav{
+    position:sticky;
+    top:0;
+    z-index:100;
+    padding:1rem 2rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    backdrop-filter:blur(20px);
+    background:rgba(7,8,13,0.9);
+    border-bottom:1px solid var(--border);
+}
+
+.logo{
+    font-family:'Syne',sans-serif;
+    font-size:1.8rem;
+    font-weight:800;
+}
+
+.logo span{
+    color:var(--accent);
+}
+
+/* HERO */
+
+.hero{
+    position:relative;
+    z-index:1;
+    max-width:1200px;
+    margin:auto;
+    padding:4rem 2rem 2rem;
+}
+
+.hero h1{
+    font-family:'Syne',sans-serif;
+    font-size:4rem;
+    line-height:1;
+    margin-bottom:1rem;
+}
+
+.hero h1 span{
+    color:var(--accent);
+}
+
+.hero p{
+    color:var(--muted);
+    font-size:1.05rem;
+    max-width:650px;
+}
+
+/* MAIN */
+
+.main{
+    position:relative;
+    z-index:1;
+    max-width:1200px;
+    margin:auto;
+    padding:2rem;
+}
+
+/* GRID */
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr 420px;
+    gap:1.5rem;
+    align-items:start;
+}
+
+/* CARD */
+
+.card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:2rem;
+}
+
+/* FORM */
+
+.card h2{
+    font-family:'Syne',sans-serif;
+    margin-bottom:0.5rem;
+}
+
+.sub{
+    color:var(--muted);
+    margin-bottom:1.5rem;
+    font-size:0.9rem;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1rem;
+}
+
+.field label{
+    display:block;
+    margin-bottom:0.5rem;
+    color:var(--muted);
+    font-size:0.8rem;
+    text-transform:uppercase;
+}
+
+.field input,
+.field select{
+    width:100%;
+    background:#0b0d12;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:0.9rem;
+    color:white;
+    outline:none;
+    font-size:0.95rem;
+}
+
+.field input:focus,
+.field select:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(110,231,183,0.1);
+}
+
+.field input::placeholder{
+    color:#6b7280;
+}
+
+/* BUTTON */
+
+.btn{
+    width:100%;
+    padding:1rem;
+    margin-top:1.5rem;
+    border:none;
+    border-radius:14px;
+    background:var(--accent);
+    color:black;
+    font-family:'Syne',sans-serif;
+    font-size:1rem;
+    font-weight:700;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.btn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 25px rgba(110,231,183,0.25);
+}
+
+/* RESULT */
+
+.result{
+    text-align:center;
+}
+
+.result-box{
+    margin-top:1rem;
+    padding:2rem;
+    border-radius:16px;
+    background:rgba(110,231,183,0.08);
+    border:1px solid rgba(110,231,183,0.2);
+}
+
+.result-box.not{
+    background:rgba(248,113,113,0.08);
+    border:1px solid rgba(248,113,113,0.2);
+}
+
+.result-icon{
+    font-size:3rem;
+    margin-bottom:1rem;
+}
+
+.result-text{
+    font-family:'Syne',sans-serif;
+    font-size:2rem;
+    font-weight:800;
+}
+
+.prob{
+    margin-top:1rem;
+    color:var(--muted);
+    font-size:1rem;
+}
+
+/* PROGRESS BAR */
+
+.progress{
+    width:100%;
+    height:10px;
+    background:#1c1e26;
+    border-radius:10px;
+    overflow:hidden;
+    margin-top:1rem;
+}
+
+.progress-fill{
+    height:100%;
+    width:{{ probability if probability else 0 }}%;
+    background:linear-gradient(90deg,var(--accent2),var(--accent));
+}
+
+/* GUIDE TABLE */
+
+.guide{
+    width:100%;
+    max-width:1200px;
+    margin:2rem auto 0 auto;
+    padding:2rem;
+
+    background:linear-gradient(
+        145deg,
+        rgba(17,19,27,0.96),
+        rgba(11,13,18,0.96)
+    );
+
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:20px;
+
+    box-shadow:
+    0 10px 30px rgba(0,0,0,0.25),
+    0 0 25px rgba(110,231,183,0.05);
+
+    backdrop-filter:blur(20px);
+
+    overflow:hidden;
+}
+
+.guide h3{
+    font-family:'Syne',sans-serif;
+    font-size:1.7rem;
+    margin-bottom:1.5rem;
+    color:var(--accent);
+}
+
+.guide table{
+    width:100%;
+    border-collapse:collapse;
+    table-layout:fixed;
+}
+
+.guide th{
+    background:linear-gradient(
+        90deg,
+        rgba(110,231,183,0.16),
+        rgba(129,140,248,0.16)
+    );
+
+    color:var(--accent);
+
+    padding:18px;
+
+    text-align:left;
+
+    font-size:0.92rem;
+
+    font-weight:700;
+
+    text-transform:uppercase;
+
+    letter-spacing:1px;
+}
+
+.guide td{
+    padding:18px;
+    font-size:1rem;
+    color:#d1d5db;
+    border-bottom:1px solid rgba(255,255,255,0.05);
+    transition:0.3s;
+}
+
+.guide td:first-child{
+    font-weight:700;
+    color:white;
+}
+
+.guide tbody tr:hover td{
+    background:rgba(110,231,183,0.04);
+    color:white;
+}
+
+.guide tbody tr:nth-child(even){
+    background:rgba(255,255,255,0.015);
+}
+
+/* ANALYTICS */
+
+.analytics{
+    max-width:1200px;
+    margin:auto;
+    padding:2rem;
+    position:relative;
+    z-index:1;
+}
+
+.analytics h2{
+    font-family:'Syne',sans-serif;
+    font-size:2rem;
+    margin-bottom:1.5rem;
+}
+
+.analytics-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1.5rem;
+}
+
+.chart-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:1.5rem;
+}
+
+.chart-card h3{
+    margin-bottom:1rem;
+    font-family:'Syne',sans-serif;
+}
+
+/* FOOTER */
+
+.footer{
+    text-align:center;
+    color:var(--muted);
+    padding:2rem;
+    font-size:0.9rem;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:900px){
+
+    .grid,
+    .analytics-grid{
+        grid-template-columns:1fr;
+    }
+
+    .hero h1{
+        font-size:3rem;
+    }
+
+}
+
+@media(max-width:600px){
+
+    .form-grid{
+        grid-template-columns:1fr;
+    }
+
+    .hero h1{
+        font-size:2.4rem;
+    }
+
+    .guide{
+        padding:1rem;
+    }
+
+    .guide th,
+    .guide td{
+        padding:12px;
+        font-size:0.8rem;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+
+<!-- NAVBAR -->
+
+<nav>
+    <div class="logo">Place<span>IQ</span></div>
+</nav>
+
+<!-- HERO -->
+
+<section class="hero">
+
+<h1>
+AI Based<br>
+<span>Placement Predictor</span>
+</h1>
+
+<p>
+Predict student placement chances using Machine Learning,
+Random Forest Algorithm and real college placement data.
+</p>
+
+</section>
+
+<!-- MAIN -->
+
+<section class="main">
+
+<div class="grid">
+
+<!-- LEFT SIDE -->
+
+<div class="card">
+
+<h2>Student Details</h2>
+
+<p class="sub">
+Fill in academic and personal details below
+</p>
+
+<form method="POST" action="/predict">
+
+<div class="form-grid">
+
+<div class="field">
+<label>IQ Score</label>
+<input type="number" name="IQ" placeholder="Range: 80 to 140" required>
+</div>
+
+<div class="field">
+<label>Previous Semester GPA</label>
+<input type="number" step="0.01" name="Prev_Sem_Result" placeholder="Range: 0 to 10" required>
+</div>
+
+<div class="field">
+<label>CGPA</label>
+<input type="number" step="0.01" name="CGPA" placeholder="Range: 0 to 10" required>
+</div>
+
+<div class="field">
+<label>Academic Performance</label>
+<input type="number" min="1" max="10" name="Academic_Performance" placeholder="Range: 1 to 10" required>
+</div>
+
+<div class="field">
+<label>Internship Experience</label>
+<select name="Internship_Experience">
+<option>No</option>
+<option>Yes</option>
+</select>
+</div>
+
+<div class="field">
+<label>Extra Curricular Score</label>
+<input type="number" min="1" max="10" name="Extra_Curricular_Score" placeholder="Range: 1 to 10" required>
+</div>
+
+<div class="field">
+<label>Communication Skills</label>
+<input type="number" min="1" max="10" name="Communication_Skills" placeholder="Range: 1 to 10" required>
+</div>
+
+<div class="field">
+<label>Projects Completed</label>
+<input type="number" min="0" max="10" name="Projects_Completed" placeholder="Range: 0 to 10" required>
+</div>
+
+</div>
+
+<button class="btn">
+Predict Placement →
+</button>
+
+</form>
+
+</div>
+
+<!-- RIGHT SIDE -->
+
+<div class="card result">
+
+<h2>Prediction Result</h2>
+
+<div class="result-box {% if result and 'NOT' in result %}not{% endif %}">
+
+<div class="result-icon">
+
+{% if result %}
+
+{% if 'PLACED' in result %}
+🎉
+{% else %}
+📚
+{% endif %}
+
+{% else %}
+🎯
+{% endif %}
+
+</div>
+
+<div class="result-text">
+{{ result if result else "Waiting..." }}
+</div>
+
+<div class="prob">
+Placement Probability:
+<b>{{ probability if probability else 0 }}%</b>
+</div>
+
+<div class="progress">
+<div class="progress-fill"></div>
+</div>
+
+{% if error %}
+<p style="margin-top:1rem;color:#f87171;font-size:0.85rem;">
+{{ error }}
+</p>
+{% endif %}
+
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- GUIDE TABLE -->
+
+<div class="guide">
+
+<h3>Student Score Guide</h3>
+
+<table>
+
+<thead>
+<tr>
+<th>Feature</th>
+<th>Recommended Range</th>
+</tr>
+</thead>
+
+<tbody>
+
+<tr>
+<td>IQ Score</td>
+<td>80 - 140</td>
+</tr>
+
+<tr>
+<td>Previous Semester GPA</td>
+<td>0 - 10</td>
+</tr>
+
+<tr>
+<td>CGPA</td>
+<td>0 - 10</td>
+</tr>
+
+<tr>
+<td>Academic Performance</td>
+<td>1 - 10</td>
+</tr>
+
+<tr>
+<td>Communication Skills</td>
+<td>1 - 10</td>
+</tr>
+
+<tr>
+<td>Extra Curricular Score</td>
+<td>1 - 10</td>
+</tr>
+
+<tr>
+<td>Projects Completed</td>
+<td>0 - 10</td>
+</tr>
+
+<tr>
+<td>Internship Experience</td>
+<td>Yes / No</td>
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+<!-- ANALYTICS -->
+
+<section class="analytics">
+
+<h2>Placement Analytics & EDA</h2>
+
+<div class="analytics-grid">
+
+<div class="chart-card">
+<h3>Placement Distribution</h3>
+<canvas id="placementChart"></canvas>
+</div>
+
+<div class="chart-card">
+<h3>Model Accuracy</h3>
+<canvas id="accuracyChart"></canvas>
+</div>
+
+<div class="chart-card">
+<h3>CGPA vs Placement</h3>
+<canvas id="cgpaChart"></canvas>
+</div>
+
+<div class="chart-card">
+<h3>Feature Importance</h3>
+<canvas id="featureChart"></canvas>
+</div>
+
+</div>
+
+</section>
+
+<!-- FOOTER -->
+
+<div class="footer">
+AI Based Placement Prediction System using Random Forest Algorithm
+</div>
+
+<script>
+
+/* Placement Distribution */
+
+new Chart(document.getElementById('placementChart'), {
+type:'doughnut',
+data:{
+labels:['Placed','Not Placed'],
+datasets:[{
+data:[78,22],
+backgroundColor:['#6ee7b7','#f87171']
+}]
+}
+});
+
+/* Accuracy */
+
+new Chart(document.getElementById('accuracyChart'), {
+type:'bar',
+data:{
+labels:['Logistic','Decision Tree','Random Forest'],
+datasets:[{
+label:'Accuracy',
+data:[82,87,94],
+backgroundColor:['#818cf8','#f472b6','#6ee7b7']
+}]
+},
+options:{
+scales:{
+y:{
+beginAtZero:true,
+max:100
+}
+}
+}
+});
+
+/* CGPA */
+
+new Chart(document.getElementById('cgpaChart'), {
+type:'line',
+data:{
+labels:['5','6','7','8','9','10'],
+datasets:[{
+label:'Placement Probability',
+data:[20,35,50,72,88,97],
+borderColor:'#6ee7b7',
+backgroundColor:'rgba(110,231,183,0.2)',
+fill:true,
+tension:0.4
+}]
+}
+});
+
+/* Feature Importance */
+
+new Chart(document.getElementById('featureChart'), {
+type:'bar',
+data:{
+labels:[
+'CGPA',
+'Communication',
+'Projects',
+'Internship',
+'Academic',
+'IQ'
+],
+datasets:[{
+label:'Importance',
+data:[95,85,78,70,66,58],
+backgroundColor:'#818cf8'
+}]
+},
+options:{
+indexAxis:'y'
+}
+});
+
+</script>
+
+</body>
+</html>
+
